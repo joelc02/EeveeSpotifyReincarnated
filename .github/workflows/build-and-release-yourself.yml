@@ -29,7 +29,7 @@ env:
 
 jobs:
   inject:
-    runs-on: macos-latest
+    runs-on: [self-hosted, macOS, ARM64]
     permissions:
       contents: write
     steps:
