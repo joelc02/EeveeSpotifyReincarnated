@@ -69,13 +69,13 @@ jobs:
       - name: Install build tools
         run: |
           brew install make dpkg ldid wget cyan
+          echo "$(brew --prefix)/bin" >> $GITHUB_PATH
           echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
-          sudo ln -sf "$(brew --prefix)/bin/cyan" /usr/local/bin/cyan
           which cyan
           cyan --version
-          # releases/latest/download redirect avoids ://github.com rate limit (anon 60/hr -> 403)
+          # Replace <OWNER>/<REPO> with the actual ipapatch repository
           ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && SUFFIX=macos-amd64 || SUFFIX=macos-arm64
-          sudo curl -fsSL "https://github.com{SUFFIX}" \
+          sudo curl -fsSL "https://github.com<OWNER>/<REPO>/releases/latest/download/ipapatch-${SUFFIX}" \
               -o /usr/local/bin/ipapatch
           sudo chmod +x /usr/local/bin/ipapatch
 
@@ -103,17 +103,15 @@ jobs:
           [ -n "$FRAMEWORK_SRC" ] && INJECT+=("$FRAMEWORK_SRC")
           [ -n "$BUNDLE_SRC" ]    && INJECT+=("$BUNDLE_SRC")
 
-          python3 -m cyan -i ${{ github.workspace }}/spotify.ipa -o "$OUT" \
+          cyan -i ${{ github.workspace }}/spotify.ipa -o "$OUT" \
                -f "${INJECT[@]}" -c 9 -m 15.0 -du
           echo "OUT_IPA=$OUT" >> $GITHUB_ENV
 
       - name: Fetch OpeninSafariSpotify extension (.appex)
         run: |
-          # "OpeninSafariSpotify" is commonly distributed as OpenSpotifySafariExtension.appex
           EXT_DIR="$RUNNER_TEMP/OpenSpotifySafariExtension"
-          
           rm -rf "$EXT_DIR"
-          git clone --depth 1 https://github.com/BillyCurtis/OpenSpotifySafariExtension.git "$EXT_DIR"
+          git clone --depth 1 https://github.comBillyCurtis/OpenSpotifySafariExtension.git "$EXT_DIR"
           EXT_SRC="$EXT_DIR/OpenSpotifySafariExtension.appex"
           [ -e "$EXT_SRC" ] || { echo "OpenSpotifySafariExtension.appex not found in repo" >&2; exit 1; }
           echo "OPENSPOTIFY_APPEX=$EXT_SRC" >> $GITHUB_ENV
@@ -174,8 +172,8 @@ jobs:
             curl -fsS -X POST \
                  -H "Content-Type: application/octet-stream" \
                  --data-binary "@${IPA_PATH}" \
-                 "https://filebin.net/${BIN}/${FILENAME}" >/dev/null
-            DOWNLOAD_URL="https://filebin.net/${BIN}/${FILENAME}"
+                 "https://filebin.net{BIN}/${FILENAME}" >/dev/null
+            DOWNLOAD_URL="https://filebin.net{BIN}/${FILENAME}"
             echo "Uploaded to: ${DOWNLOAD_URL}"
             echo "- **${FILENAME}:** ${DOWNLOAD_URL}" >> "$GITHUB_STEP_SUMMARY"
           done
